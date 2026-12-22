@@ -1,0 +1,21 @@
+{
+  "dumps": [
+    {
+      "label": "Sonic Riders (USA)",
+      "elf": "SLUS_213.31",
+      "region": "USA / NTSC-U",
+      "primary": true,
+      "elf_sha256": "888e8395e80a294598b32f47c73fbeca552a2b003fe986b9b9dcef8517fbab83",
+      "iso_sha256": "cb7699a7a84b366296d8f68814f2703d20d4a8ef88b5c9353be37ace3a2464c1",
+      "iso_size": 1905033216
+    },
+    {
+      "label": "Sonic Riders (Europe)",
+      "elf": "SLES_539.55",
+      "region": "Europe / PAL",
+      "primary": false,
+      "elf_sha256": "",
+      "iso_sha256": ""
+    }
+  ]
+}

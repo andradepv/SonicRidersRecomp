@@ -1,0 +1,31 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "gs_common.glsl"
+// Copies one page of native memory to every sample of its pixels, in the layout the page is drawn with.
+layout(constant_id = 0) const int S = 1;
+layout(local_size_x = 64) in;
+layout(push_constant) uniform Push { uint page, format; } push; // 16: colour, 17: depth, 32: 32-bit pixels
+layout(set = 0, binding = 0, scalar) readonly buffer Vram32 { uint vram32[]; };
+layout(set = 0, binding = 7, scalar) writeonly buffer Hi32 { uint hi32[]; };
+void main()
+{
+    const uint word = push.page * 2048u + gl_GlobalInvocationID.x, v = vram32[word], n = uint(S * S);
+    if (push.format == 32u)
+    {
+        for (uint i = 0u; i < n; ++i)
+            hi32[word * n + i] = v;
+        return;
+    }
+    for (uint k = 0u; k < 2u; ++k)
+    {
+        uint p = (v >> (k * 16u)) & 0xFFFFu;
+        if (push.format == 16u)
+        {
+            const uvec3 c = uvec3(p, p >> 5, p >> 10) & 31u;
+            const uvec3 e = c << 3; // as the GS reads it back
+            p = e.r | (e.g << 8) | (e.b << 16) | ((p & 0x8000u) << 16);
+        }
+        for (uint i = 0u; i < n; ++i)
+            hi32[(word * 2u + k) * n + i] = p;
+    }
+}

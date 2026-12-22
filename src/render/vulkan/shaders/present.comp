@@ -1,0 +1,27 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "gs_common.glsl"
+// Writes the displayed frame at the internal resolution as RGBA8 rows.
+layout(constant_id = 0) const int S = 1;
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant) uniform Push { uint base, step, table, half16; uint x, y, width, height; } push;
+layout(set = 0, binding = 5, scalar) readonly buffer Tables { uint tables[]; };
+layout(set = 0, binding = 7, scalar) readonly buffer Hi32 { uint hi32[]; };
+layout(set = 0, binding = 9, scalar) writeonly buffer Out { uint pixels[]; };
+void main()
+{
+    const uvec2 g = gl_GlobalInvocationID.xy, n = uvec2(push.width, push.height) * uint(S);
+    if (g.x >= n.x || g.y >= n.y)
+        return;
+    const uvec2 p = g / uint(S) + uvec2(push.x, push.y), s = g % uint(S);
+    const uint sh = push.half16 != 0u ? 6u : 5u;
+    const uint pix = push.base + (p.y >> sh) * push.step + tables[push.table + (p.x & 2047u)] + tables[push.table + 2048u + (p.y & ((1u << sh) - 1u))];
+    const uint limit = (push.half16 != 0u ? kVramWords * 2u : kVramWords) - 1u;
+    uint c = hi32[(pix & limit) * uint(S * S) + s.y * uint(S) + s.x];
+    if (push.half16 != 0u) // 31 << 3 is full brightness
+    {
+        const uvec3 e = min(uvec3(c, c >> 8, c >> 16) & 255u, 248u) * 255u / 248u;
+        c = e.r | (e.g << 8) | (e.b << 16);
+    }
+    pixels[g.y * n.x + g.x] = c | 0xFF000000u;
+}
